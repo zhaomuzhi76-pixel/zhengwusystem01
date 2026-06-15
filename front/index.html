@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能政务助手 - 咨询 | 投诉</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .loading-spinner { border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .tab-active { border-bottom: 2px solid #3b82f6; color: #2563eb; }
+        .error-border { border-color: #ef4444 !important; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-blue-600 mb-2">智能政务助手</h1>
+            <p class="text-gray-600">AI Agent 自动识别咨询或投诉 · 知识库增强 · 全流程评估</p>
+        </header>
+
+        <!-- 选项卡 -->
+        <div class="flex border-b border-gray-200 mb-8">
+            <button id="tabConsult" class="py-2 px-6 text-gray-600 hover:text-blue-600 font-medium transition focus:outline-none tab-active">📖 咨询查询</button>
+            <button id="tabComplaint" class="py-2 px-6 text-gray-600 hover:text-blue-600 font-medium transition focus:outline-none">📋 投诉建议</button>
+        </div>
+
+        <!-- 咨询模块 -->
+        <div id="consultModule" class="fade-in">
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">用户ID</label>
+                    <input type="text" id="consultUserId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" value="citizen_001">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">咨询内容</label>
+                    <textarea id="consultMessage" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="例如：小微企业稳岗扩岗贷款最高额度是多少？"></textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button id="consultSubmitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                        提交咨询
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 投诉模块 -->
+        <div id="complaintModule" class="hidden fade-in">
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">用户ID</label>
+                    <input type="text" id="complaintUserId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" value="citizen_001">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">手机号 <span class="text-red-500">*</span></label>
+                    <input type="tel" id="phone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="11位手机号码" maxlength="11" inputmode="numeric">
+                    <p class="text-xs text-gray-500 mt-1">请填写真实手机号（11位数字，1开头）</p>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">投诉类型（可选）</label>
+                    <select id="complaintType" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                        <option value="">请选择（AI 自动识别）</option>
+                        <option value="占道经营">占道经营</option>
+                        <option value="噪音扰民">噪音扰民</option>
+                        <option value="油烟扰民">油烟扰民</option>
+                        <option value="其他投诉">其他投诉</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">详细地址 <span class="text-red-500">*</span></label>
+                    <input type="text" id="address" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="例如：市南区香港中路68号 / 崂山区海尔路与同安路交叉口">
+                    <p class="text-xs text-gray-500 mt-1">请填写详细地址，系统将自动校验</p>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">问题描述 <span class="text-red-500">*</span></label>
+                    <textarea id="complaintMessage" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="请详细描述您的问题"></textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button id="complaintSubmitBtn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                        提交投诉
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 公共加载和结果区域 -->
+        <div id="loading" class="hidden mt-4 p-4 bg-blue-50 rounded-lg"><div class="flex items-center"><div class="loading-spinner mr-3"></div><span>AI Agent 正在处理...</span></div></div>
+        <div id="result" class="hidden mt-6 fade-in">
+            <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg mb-4">
+                <div class="font-bold text-green-700">🤖 AI 回复</div>
+                <div id="replyText" class="mt-2 text-gray-700 whitespace-pre-wrap"></div>
+            </div>
+            <div id="ticketInfo" class="hidden bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-lg mb-4"></div>
+            <div id="aiSuggestion" class="hidden bg-blue-50 border-l-4 border-blue-500 p-4 rounded-lg mb-4"></div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="font-semibold text-lg mb-2">📊 评估指标</h3>
+                <div id="evaluationContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "/api/unified";
+
+        // 切换选项卡
+        const tabConsult = document.getElementById('tabConsult');
+        const tabComplaint = document.getElementById('tabComplaint');
+        const consultModule = document.getElementById('consultModule');
+        const complaintModule = document.getElementById('complaintModule');
+        tabConsult.addEventListener('click', () => {
+            tabConsult.classList.add('tab-active');
+            tabComplaint.classList.remove('tab-active');
+            consultModule.classList.remove('hidden');
+            complaintModule.classList.add('hidden');
+            document.getElementById('result').classList.add('hidden');
+        });
+        tabComplaint.addEventListener('click', () => {
+            tabComplaint.classList.add('tab-active');
+            tabConsult.classList.remove('tab-active');
+            complaintModule.classList.remove('hidden');
+            consultModule.classList.add('hidden');
+            document.getElementById('result').classList.add('hidden');
+        });
+
+        // 手机号实时过滤
+        const phoneInput = document.getElementById('phone');
+        if (phoneInput) {
+            phoneInput.addEventListener('input', function(e) {
+                this.value = this.value.replace(/\D/g, '').slice(0, 11);
+            });
+        }
+
+        function validatePhone(phone) {
+            return /^1[3-9]\d{9}$/.test(phone);
+        }
+
+        // 提交咨询
+        document.getElementById('consultSubmitBtn').addEventListener('click', async () => {
+            const userId = document.getElementById('consultUserId').value.trim();
+            const message = document.getElementById('consultMessage').value.trim();
+            if (!message) {
+                alert('请输入咨询内容');
+                return;
+            }
+
+            const loadingDiv = document.getElementById('loading');
+            const resultDiv = document.getElementById('result');
+            loadingDiv.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+
+            const startTime = performance.now();
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, message: message })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+
+                document.getElementById('replyText').innerText = data.reply;
+                const ticketInfoDiv = document.getElementById('ticketInfo');
+                if (data.ticket_id) {
+                    ticketInfoDiv.innerHTML = `<div class="font-semibold">📋 工单编号：${data.ticket_id}</div>`;
+                    ticketInfoDiv.classList.remove('hidden');
+                } else {
+                    ticketInfoDiv.classList.add('hidden');
+                }
+                const aiSuggestionDiv = document.getElementById('aiSuggestion');
+                if (data.ai_suggestion) {
+                    aiSuggestionDiv.innerHTML = `<div class="font-semibold">🤖 AI 处理建议</div><div class="mt-1 text-gray-700 whitespace-pre-wrap">${escapeHtml(data.ai_suggestion)}</div>`;
+                    aiSuggestionDiv.classList.remove('hidden');
+                } else {
+                    aiSuggestionDiv.classList.add('hidden');
+                }
+
+                const ev = data.evaluation;
+                let evalHtml = `<div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm mb-2">`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">识别意图</span><br><span class="font-mono font-bold">${ev.intent === 'consultation' ? '咨询' : (ev.intent === 'complaint' ? '投诉' : ev.intent)}</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">后端总耗时</span><br><span class="font-mono font-bold">${ev.total_time.toFixed(2)}秒</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">客户端总耗时</span><br><span class="font-mono font-bold">${elapsed}秒</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">知识库检索数</span><br><span class="font-mono font-bold">${ev.knowledge_retrieved_count || 0}</span></div>`;
+                if (ev.intent === 'complaint') {
+                    // 提取手机号（若后端返回了 phone）
+                    const phone = ev.extracted_info?.phone || '未提取';
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">联系电话</span><br><span class="font-mono font-bold">${phone}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">是否需要人工</span><br><span class="font-mono font-bold">${ev.need_manual ? '是' : '否'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">AutoGen超时</span><br><span class="font-mono font-bold">${ev.autogen_timeout_occurred ? '是' : '否'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">提取地址</span><br><span class="font-mono">${ev.extracted_info?.address || '无'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">投诉类型</span><br><span class="font-mono">${ev.extracted_info?.complaint_type || '无'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">紧急程度</span><br><span class="font-mono font-bold">${ev.urgency === 'high' ? '⚠️ 加急' : '普通'}</span></div>`;
+                }
+                evalHtml += `</div>`;
+                if (ev.nodes) {
+                    evalHtml += `<div class="mt-2"><h4 class="font-semibold">各节点耗时</h4><ul class="text-sm space-y-1">`;
+                    for (const [node, duration] of Object.entries(ev.nodes)) {
+                        evalHtml += `<li><span class="font-mono">${node}</span>: ${duration.toFixed(2)}秒</li>`;
+                    }
+                    evalHtml += `</ul></div>`;
+                }
+                document.getElementById('evaluationContent').innerHTML = evalHtml;
+
+                resultDiv.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert(`请求失败: ${err.message}`);
+            } finally {
+                loadingDiv.classList.add('hidden');
+            }
+        });
+
+        // 提交投诉
+        document.getElementById('complaintSubmitBtn').addEventListener('click', async () => {
+            const userId = document.getElementById('complaintUserId').value.trim();
+            const message = document.getElementById('complaintMessage').value.trim();
+            const complaintType = document.getElementById('complaintType').value;
+            const address = document.getElementById('address').value.trim();
+            let phone = document.getElementById('phone').value.trim();
+
+            if (!message) {
+                alert('请填写问题描述');
+                return;
+            }
+            if (!address) {
+                alert('请填写详细地址');
+                return;
+            }
+            if (!phone) {
+                alert('请填写手机号');
+                return;
+            }
+            if (!validatePhone(phone)) {
+                alert('手机号格式不正确，请填写11位有效手机号码（1开头）');
+                phoneInput.classList.add('error-border');
+                return;
+            } else {
+                phoneInput.classList.remove('error-border');
+            }
+
+            // 构建完整消息
+            let enhancedMessage = message;
+            if (address) enhancedMessage = `地址：${address}。` + enhancedMessage;
+            if (complaintType) enhancedMessage = `[${complaintType}] ` + enhancedMessage;
+            if (phone) enhancedMessage = `手机号：${phone}。` + enhancedMessage;
+
+            const loadingDiv = document.getElementById('loading');
+            const resultDiv = document.getElementById('result');
+            loadingDiv.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+
+            const startTime = performance.now();
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, message: enhancedMessage })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+
+                document.getElementById('replyText').innerText = data.reply;
+                const ticketInfoDiv = document.getElementById('ticketInfo');
+                if (data.ticket_id) {
+                    ticketInfoDiv.innerHTML = `<div class="font-semibold">📋 工单编号：${data.ticket_id}</div>`;
+                    ticketInfoDiv.classList.remove('hidden');
+                } else {
+                    ticketInfoDiv.classList.add('hidden');
+                }
+                const aiSuggestionDiv = document.getElementById('aiSuggestion');
+                if (data.ai_suggestion) {
+                    aiSuggestionDiv.innerHTML = `<div class="font-semibold">🤖 AI 处理建议</div><div class="mt-1 text-gray-700 whitespace-pre-wrap">${escapeHtml(data.ai_suggestion)}</div>`;
+                    aiSuggestionDiv.classList.remove('hidden');
+                } else {
+                    aiSuggestionDiv.classList.add('hidden');
+                }
+
+                const ev = data.evaluation;
+                let evalHtml = `<div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm mb-2">`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">识别意图</span><br><span class="font-mono font-bold">${ev.intent === 'consultation' ? '咨询' : (ev.intent === 'complaint' ? '投诉' : ev.intent)}</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">后端总耗时</span><br><span class="font-mono font-bold">${ev.total_time.toFixed(2)}秒</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">客户端总耗时</span><br><span class="font-mono font-bold">${elapsed}秒</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">知识库检索数</span><br><span class="font-mono font-bold">${ev.knowledge_retrieved_count || 0}</span></div>`;
+                if (ev.intent === 'complaint') {
+                    const extractedPhone = ev.extracted_info?.phone || '未提取';
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">联系电话</span><br><span class="font-mono font-bold">${extractedPhone}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">是否需要人工</span><br><span class="font-mono font-bold">${ev.need_manual ? '是' : '否'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">AutoGen超时</span><br><span class="font-mono font-bold">${ev.autogen_timeout_occurred ? '是' : '否'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">提取地址</span><br><span class="font-mono">${ev.extracted_info?.address || '无'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">投诉类型</span><br><span class="font-mono">${ev.extracted_info?.complaint_type || '无'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">紧急程度</span><br><span class="font-mono font-bold">${ev.urgency === 'high' ? '⚠️ 加急' : '普通'}</span></div>`;
+                }
+                evalHtml += `</div>`;
+                if (ev.nodes) {
+                    evalHtml += `<div class="mt-2"><h4 class="font-semibold">各节点耗时</h4><ul class="text-sm space-y-1">`;
+                    for (const [node, duration] of Object.entries(ev.nodes)) {
+                        evalHtml += `<li><span class="font-mono">${node}</span>: ${duration.toFixed(2)}秒</li>`;
+                    }
+                    evalHtml += `</ul></div>`;
+                }
+                document.getElementById('evaluationContent').innerHTML = evalHtml;
+
+                resultDiv.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert(`请求失败: ${err.message}`);
+            } finally {
+                loadingDiv.classList.add('hidden');
+            }
+        });
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# 虚拟环境
+venv/
+env/
+.venv/
+agent_dev/
+
+# 环境变量与密钥
+.env
+.env.local
+.env.*.local
+
+# 日志文件
+*.log
+ollama.log
+sensitive_words.log
+
+# 数据库文件（Chromadb、Ollama 数据等，这些很大且可重建）
+chroma_db_gov/
+chroma_db_policy/
+ollama_data/
+
+# 文档原始文件（可选，如果不想上传原始数据可排除，但您可能想保留测试文档）
+# data/   # 如果 data/ 包含敏感或大文件，可取消注释
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker 相关
+*.pid
+docker-compose.override.yml
+
+# 前端构建文件
+front/node_modules/
+frontend/node_modules/
+
+# 临时文件
+*.tmp
+*.bak
+.DS_Store
+
+# 测试生成的临时文件
+test_*.py

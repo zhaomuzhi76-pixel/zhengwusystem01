@@ -1,0 +1,102 @@
+services:
+  ticket_system:
+    build:
+      context: ./ticket_system
+      dockerfile: Dockerfile
+    container_name: ticket_system
+    ports:
+      - "10010:10010"
+    environment:
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - http_proxy=
+      - https_proxy=
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:10010/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - agent_net
+
+  retrieval_server:
+    build:
+      context: .
+      dockerfile: Dockerfile.retrieval
+    container_name: retrieval_server
+    ports:
+      - "10011:10011"
+    environment:
+      - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY}
+      - OLLAMA_BASE_URL=http://ollama:11434   # 通过容器名访问
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - http_proxy=
+      - https_proxy=
+    volumes:
+      - ./complaint_graph.py:/app/complaint_graph.py
+      - ./chroma_db_policy:/app/chroma_db_policy
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:10011/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - agent_net
+
+  complaint_graph:
+    volumes:
+      - ./complaint_graph.py:/app/complaint_graph.py
+      - ./complaint_graph.py:/app/complaint_graph.py
+    build:
+      context: .
+      dockerfile: Dockerfile.complaint
+    container_name: complaint_graph
+    ports:
+      - "10012:10012"
+    environment:
+      - SEARCH_API_KEY=${SEARCH_API_KEY}
+      - SEARCH_API_URL=${SEARCH_API_URL}
+      - AMAP_API_KEY=${AMAP_API_KEY}
+      - AMAP_SECURITY_CODE=${AMAP_SECURITY_CODE}
+      - KNOWLEDGE_API_URL=http://retrieval_server:10011/retrieval
+      - TICKET_API_URL=http://ticket_system:10010/tickets/create
+
+
+      - KNOWLEDGE_API_URL=http://retrieval_server:10011/retrieval
+
+      - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY}
+      - QWEN_MODEL_NAME=${QWEN_MODEL_NAME:-qwen-max}
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - http_proxy=
+      - https_proxy=
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:10012/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - agent_net
+
+  nginx:
+    image: nginx:alpine
+    container_name: complaint_nginx
+    ports:
+      - "10015:80"
+    volumes:
+      - ./complaint_graph.py:/app/complaint_graph.py
+      - ./front:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - complaint_graph
+    restart: always
+    networks:
+      - agent_net
+
+networks:
+  agent_net:
+    external: true

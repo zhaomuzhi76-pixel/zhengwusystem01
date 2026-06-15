@@ -1,0 +1,55 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "工单派发系统",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:10010"
+    }
+  ],
+  "paths": {
+    "/tickets/create": {
+      "post": {
+        "summary": "创建新工单",
+        "operationId": "createTicket",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string", "description": "工单标题" },
+                  "description": { "type": "string", "description": "工单详细内容" }
+                },
+                "required": ["title", "description"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "成功返回工单信息" }
+        }
+      }
+    },
+    "/tickets/list": {
+      "get": {
+        "summary": "查询所有工单",
+        "operationId": "listTickets",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "工单状态，可选"
+          }
+        ],
+        "responses": {
+          "200": { "description": "成功返回工单列表" }
+        }
+      }
+    }
+  }
+}

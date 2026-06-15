@@ -1,0 +1,12 @@
+FROM ollama/ollama:latest
+
+ARG http_proxy=http://192.168.0.101:7897
+ARG https_proxy=http://192.168.0.101:7897
+ARG no_proxy=localhost,127.0.0.1
+
+ENV http_proxy=$http_proxy
+ENV https_proxy=$https_proxy
+ENV no_proxy=$no_proxy
+
+# 直接拉取模型，ollama pull 会自动启动服务并关闭
+RUN ollama pull qwen3-embedding:latest

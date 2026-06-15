@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能政务助手 - 统一入口</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .loading-spinner { border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-blue-600 mb-2">智能政务助手</h1>
+            <p class="text-gray-600">AI Agent 自动识别咨询或投诉 · 知识库增强 · 全流程评估</p>
+        </header>
+
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">用户ID</label>
+                <input type="text" id="userId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" value="citizen_001">
+            </div>
+            <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">输入内容</label>
+                <textarea id="message" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="例如：占道经营如何处理？（咨询）&#10;或者：小区门口有流动摊贩占道，影响通行。（投诉）"></textarea>
+            </div>
+            <div class="flex justify-end">
+                <button id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    发送
+                </button>
+            </div>
+
+            <div id="loading" class="hidden mt-4 p-4 bg-blue-50 rounded-lg"><div class="flex items-center"><div class="loading-spinner mr-3"></div><span>AI Agent 正在处理...</span></div></div>
+
+            <div id="result" class="hidden mt-6 fade-in">
+                <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg mb-4">
+                    <div class="font-bold text-green-700">🤖 AI 回复</div>
+                    <div id="replyText" class="mt-2 text-gray-700 whitespace-pre-wrap"></div>
+                </div>
+                <div id="ticketInfo" class="hidden bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-lg mb-4"></div>
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">📊 评估指标</h3>
+                    <div id="evaluationContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:10012/unified";
+
+        document.getElementById('submitBtn').addEventListener('click', async () => {
+            const userId = document.getElementById('userId').value.trim();
+            const message = document.getElementById('message').value.trim();
+            if (!message) { alert('请输入内容'); return; }
+
+            const loadingDiv = document.getElementById('loading');
+            const resultDiv = document.getElementById('result');
+            loadingDiv.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+
+            const startTime = performance.now();
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, message: message })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+
+                // 显示回复
+                document.getElementById('replyText').innerText = data.reply;
+
+                // 显示工单信息（如果有）
+                const ticketInfoDiv = document.getElementById('ticketInfo');
+                if (data.ticket_id) {
+                    ticketInfoDiv.innerHTML = `<div class="font-semibold">📋 工单编号：${data.ticket_id}</div>`;
+                    ticketInfoDiv.classList.remove('hidden');
+                } else {
+                    ticketInfoDiv.classList.add('hidden');
+                }
+
+                // 评估指标
+                const ev = data.evaluation;
+                let evalHtml = `<div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm mb-2">`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">识别意图</span><br><span class="font-mono font-bold">${ev.intent === 'consultation' ? '咨询' : '投诉'}</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">后端总耗时</span><br><span class="font-mono font-bold">${ev.total_time.toFixed(2)}秒</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">客户端总耗时</span><br><span class="font-mono font-bold">${elapsed}秒</span></div>`;
+                evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">知识库检索数</span><br><span class="font-mono font-bold">${ev.knowledge_retrieved_count || 0}</span></div>`;
+                if (ev.intent === 'complaint') {
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">是否需要人工</span><br><span class="font-mono font-bold">${ev.need_manual ? '是' : '否'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">AutoGen超时</span><br><span class="font-mono font-bold">${ev.autogen_timeout_occurred ? '是' : '否'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">提取地址</span><br><span class="font-mono">${ev.extracted_info?.address || '无'}</span></div>`;
+                    evalHtml += `<div class="bg-white p-2 rounded border"><span class="text-gray-500">投诉类型</span><br><span class="font-mono">${ev.extracted_info?.complaint_type || '无'}</span></div>`;
+                }
+                evalHtml += `</div>`;
+                if (ev.nodes) {
+                    evalHtml += `<div class="mt-2"><h4 class="font-semibold">各节点耗时</h4><ul class="text-sm space-y-1">`;
+                    for (const [node, duration] of Object.entries(ev.nodes)) {
+                        evalHtml += `<li><span class="font-mono">${node}</span>: ${duration.toFixed(2)}秒</li>`;
+                    }
+                    evalHtml += `</ul></div>`;
+                }
+                document.getElementById('evaluationContent').innerHTML = evalHtml;
+
+                resultDiv.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert(`请求失败: ${err.message}`);
+            } finally {
+                loadingDiv.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

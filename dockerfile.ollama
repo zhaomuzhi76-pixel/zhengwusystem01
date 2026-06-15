@@ -1,0 +1,15 @@
+FROM ollama/ollama:latest
+
+# 构建时使用代理（请根据实际代理地址修改）
+ARG HTTP_PROXY=http://192.168.0.101:7897
+ARG HTTPS_PROXY=http://192.168.0.101:7897
+ARG NO_PROXY=localhost,127.0.0.1
+
+ENV HTTP_PROXY=$HTTP_PROXY
+ENV HTTPS_PROXY=$HTTPS_PROXY
+ENV NO_PROXY=$NO_PROXY
+
+# 启动服务并拉取模型（构建阶段完成）
+RUN /bin/sh -c "ollama serve & \
+    sleep 5 && \
+    ollama pull qwen3-embedding:latest"
